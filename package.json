@@ -68,7 +68,7 @@
     "@curtisai/shared": "^0.1.2",
     "@huggingface/transformers": "^4.3.2",
     "curt-format": "^1.2.0",
-    "fflate": "^0.8.3"
+    "fflate": "^0.8.4"
   },
   "overrides": {
     "moment": "^2.31.0",
