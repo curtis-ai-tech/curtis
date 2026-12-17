@@ -1,5 +1,12 @@
 name: Gitleaks
 
+# Scope: this job scans the FULL git history (`gitleaks git`, fetch-depth: 0),
+# not just the diff — the first run after this workflow lands can flag
+# findings introduced long before it existed, which a local diff-only or
+# staged-changes pre-commit scan will not see. Known false positives
+# (runtime-generated test fixtures) are fingerprinted in .gitleaksignore;
+# regenerate the fingerprints with the pinned binary when bumping the version.
+
 on:
   push:
     branches: [master]
