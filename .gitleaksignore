@@ -1,6 +1,22 @@
-# Test fixtures only — these PEMs are generated at test runtime via
-# crypto.subtle.generateKey (throwaway RSA pairs) or are stub strings.
-# No real credentials ship in this repo.
+# Known false positives — secret-scanner hits on test fixtures, not credentials.
+#
+# Fingerprint format for gitleaks >= 8.19 (what CI pins, 8.30.1):
+#   <introducing-commit>:<file>:<rule-id>:<line>
+# CI runs `gitleaks git` over the full history (fetch-depth: 0), and detect
+# mode uses the same commit-hash format — entries without the commit hash
+# (pre-8.19 legacy format) never match and the scan stays red.
+#
+# Why these are safe: src/gcp/auth.test.ts wraps throwaway RSA keypairs
+# generated at test runtime via crypto.subtle.generateKey in PEM
+# header/footer template literals. The flagged bodies are `${...}`
+# placeholders — no private key material is committed.
+#
+# After a gitleaks version bump or a fixture move, regenerate fingerprints
+# with the pinned binary exactly as CI runs it and paste them below:
+#   gitleaks git --no-banner --redact --verbose .
+f1d97d60b703a9708e4214722dd58df2a938ad34:src/gcp/auth.test.ts:private-key:38
+f1d97d60b703a9708e4214722dd58df2a938ad34:src/gcp/auth.test.ts:private-key:98
+# legacy pre-8.19 entries (hashless; inert under 8.30.1, kept for old local scans):
 src/gcp/auth.test.ts:private-key:37
 src/gcp/auth.test.ts:private-key:97
 src/gcp/auth.test.ts:private-key:43
