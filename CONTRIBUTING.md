@@ -1,85 +1,72 @@
 # Contributing
 
-Contributions are welcome — bug reports, feature requests, and (once 2.0 stabilizes) pull requests. This doc covers dev setup, project structure, code style, the audit checklist every change goes through, and recipes for the most common contributions.
+Contributions are welcome — bug reports, feature requests, and pull requests in the **open lanes** below. This doc covers the contribution lanes, dev setup, project structure, code style, the audit checklist every change goes through, and recipes for the most common contributions.
 
 > [!NOTE]
-> **Not accepting external PRs yet** while the 2.0 line stabilizes. Issues and feature requests via [GitHub Issues](../../issues) are very welcome. This doc exists so the contribution path is documented the day that policy flips.
+> **Two tiers, one pipeline.** The blanket no-PR window is replaced by a structured pipeline: community lanes (docs, themes, gallery assets, MCP client recipes, porting spikes) are **open** to external PRs now; **core lanes** stay maintainer-only until the stabilization sign-off. [ARCHITECTURE.md](ARCHITECTURE.md) is the canonical core/extension map.
+
+## Contribution lanes
+
+| Lane | Tier | Covers | Entry |
+|---|---|---|---|
+| Docs | Open | `docs/**` — user docs, published to the site | Any docs issue, then a PR |
+| Themes & CSS | Open (co-reviewed) | Restyling in `src/styles.css` via real Obsidian CSS tokens; `assets/` gallery | Issue first |
+| MCP client recipes | Open | Worked examples for connecting MCP clients, in `docs/` (see [MCP_SERVER.md](docs/MCP_SERVER.md)) | Issue first |
+| Porting spikes | Open | Docs + tests around the Obsidian-free modules (see [ARCHITECTURE.md](ARCHITECTURE.md#the-obsidian-free-seam-the-headless-boundary)) | Issue first |
+| Core | Gated | Everything marked core in the [module map](ARCHITECTURE.md#module-map) | Maintainer-invited |
+
+**Entry criteria (all PRs):**
+
+- An issue first, linked from the PR (`Closes #N`). If none exists, open one and wait for a maintainer response before investing in a PR.
+- Issues labeled `good first issue` are mentored — say it's your first contribution and you'll get setup help.
+- One PR per issue, scoped to one lane.
+- DCO sign-off on every commit — see [Commits & DCO](#commits--dco).
+- The audit checklist below passes locally before you request review.
+
+**Review path and SLAs:**
+
+- Open-lane PRs are labeled automatically by the PR triage workflow (`community` for open-lane paths, `needs-review` when core paths are touched — a theme touching `src/styles.css` carries both, which is the co-review lane). Maintainer first-response target: **7 days** for `community`-labeled PRs.
+- Core-lane PRs from outside the maintainer team are closed with a pointer to this section — they reopen as design discussions after the stabilization sign-off.
+- CI runs on every PR: lint + type-check, the test matrix, and the offline smoke matrix on all three OSes are required checks, plus CodeQL. Zero-warning lint is a hard gate.
 
 ## Project structure
+
+Provider and shared-type definitions live in the `@curtisai/llms` and `@curtisai/shared` packages (build-time imports — they are not directories in this repo). The current tree:
 
 ```
 .
 ├── main.js                        # (built) production bundle
 ├── manifest.json                  # Obsidian plugin manifest
-├── styles.css                     # (built) styles
+├── styles.css                     # (built) styles — source is src/styles.css
 ├── esbuild.config.mjs             # esbuild config — bundler + watch mode
 ├── tsconfig.json                  # TS strict mode
 ├── vitest.config.ts               # Unit tests (Obsidian-free modules run under node)
 ├── version-bump.mjs               # release helper (bumps manifest + versions.json)
-├── docs/                          # user-facing documentation
+├── docs/                          # user-facing documentation (published to the site)
 └── src/
     ├── main.ts                    # Plugin entry — onload/onunload, agent loop, wiring
     ├── settings.ts                # Declarative settings (getSettingDefinitions) + tab
-    ├── types.ts                   # Shared TypeScript interfaces
     ├── icons.ts                   # Custom Curtis mark + icon registry
-    ├── agents/                    # Named agents — store, resolution, PCP claims parser
+    ├── adapters/                  # Platform seams: vault, secret store, agent / skills / swarm / scheduler hosts, MCP sender
     ├── api/                       # public-api.ts — the surface other plugins call
     ├── autocomplete/              # Inline ghost-text completion (editor extension + controller)
     ├── backup/                    # Full-backup zip — export + section-by-section apply (keys stripped)
-    ├── chat/
-    │   ├── view.ts                # ChatView (the sidebar ItemView) + multi-pane panes
-    │   ├── message-renderer.ts    # Markdown rendering + streaming
-    │   ├── message-actions.ts     # Hover toolbar on assistant messages
-    │   ├── conversation-store.ts  # Conversation/message persistence (queues, debounce)
-    │   ├── conversation-files.ts  # Storage port + vault adapter for conversation notes
-    │   ├── conversation-format.ts # Markdown conversation file format (Obsidian-free)
-    │   ├── linkify.ts             # Link favicons + tappable vault paths (Obsidian-free)
-    │   ├── slash-commands.ts      # Slash command registry
-    │   ├── voice.ts               # Whisper STT + speechSynthesis helpers
-    │   ├── tts-controller.ts      # Sentence player state machine (Obsidian-free)
-    │   ├── tts-backends.ts        # Pluggable speech backends
-    │   ├── recap.ts               # /recap end-of-session summary
-    │   ├── notifications.ts       # Desktop notifications for finished responses
-    │   └── export.ts              # Markdown export
+    ├── chat/                      # ChatView + panes, rendering, stores, voice/TTS, slash commands, export
     ├── commands/                  # Palette commands, selection actions, context menu
-    ├── core/
-    │   ├── tools.ts               # ToolRegistry + built-in vault tools
-    │   ├── tool-schema.ts         # Tool JSON-schema builder (Obsidian-free)
-    │   ├── command-tools.ts       # run_command agent tool
-    │   ├── web-tools.ts           # web_search / read_url agent tools
-    │   ├── system-prompt.ts       # Prompt layering: CORE → global extension → persona
-    │   ├── secrets.ts             # OS keychain storage
-    │   ├── migration.ts           # legacy Curtis Chat → v1 migrations
-    │   ├── events.ts              # EventBus
-    │   └── types/json-helpers.ts  # Type-guard utilities for JSON boundaries
+    ├── core/                      # Tool registry + built-in tools, system prompt, secrets, migrations
     ├── gcp/                       # GCP connector — service-account JWT + Cloud Storage tools
     ├── import/                    # ChatGPT / Claude / .curt / JSON / markdown importers
-    ├── mcp/
-    │   ├── client.ts, manager.ts, transport.ts   # MCP client — user-connected servers
-    │   └── server/                # MCP server mode — serves the vault on localhost
-    ├── memory/                    # MemoryStore (markdown-file-backed) + session journal
-    ├── providers/
-    │   ├── registry.ts            # PROVIDER_DEFINITIONS + ProviderRegistry
-    │   ├── base.ts                # OpenAICompatibleProvider + request-parameter gating
-    │   ├── anthropic.ts           # AnthropicProvider (own message/tool dialect)
-    │   ├── ollama.ts              # Ollama native /api/chat dialect
-    │   ├── chatgpt.ts             # Responses API provider (ChatGPT sign-in)
-    │   ├── chatgpt-signin.ts      # Sign in with ChatGPT — OAuth + token refresh
-    │   ├── colors.ts              # Brand color dot per provider id
-    │   ├── transport.ts           # HTTP transport (fetch + requestUrl)
-    │   ├── stream-shim.ts         # Adapter between Response shapes
-    │   └── types/                 # Per-provider response schemas
+    ├── integrations/              # ChatGPT sign-in
+    ├── mcp/server/                # MCP server mode — serves the vault on localhost
     ├── rag/                       # Semantic vault retrieval (chunk → embed → retrieve)
-    ├── scheduler/                 # Scheduled runs — schedule math + tick service
-    ├── skills/                    # Vault skills — parser, manager, load_skill tool
-    ├── swarm/                     # Leader/follower swarm mode
+    ├── shims/                     # Node module shim for the desktop runner
     ├── terminal/                  # Terminal pane, desktop runner, mobile vault shell (vshell)
+    ├── test/                      # Obsidian stub for node-runnable tests
     ├── ui/modals/                 # All modal components
     ├── utils/                     # diff (inline rewrite), base64, download helpers
-    ├── vault/                     # notes.ts, active-note.ts — vault write paths
+    ├── vault/                     # notes, active-note, links, gitignore — vault write paths
     └── webhook/                   # Outbound webhook dispatcher (metadata-only events)
 ```
-
 ## Dev setup
 
 Requirements: **Node 20+**, Obsidian 1.13+, a vault for testing.
@@ -141,7 +128,7 @@ Common fixes:
 
 ## How to add a new provider
 
-Built-in providers live in `src/providers/registry.ts` (`PROVIDER_DEFINITIONS`); the interface is `ProviderDefinition` in `src/types.ts`.
+Provider definitions now live in the `@curtisai/llms` package (`PROVIDER_DEFINITIONS`, imported by `src/settings.ts`) — not in this repo; the steps below describe the shape of a definition wherever it lands.
 
 1. **Add a definition** to `PROVIDER_DEFINITIONS`:
 
@@ -276,7 +263,13 @@ Response target: 72 hours to acknowledge, 5 business days to an initial assessme
 
 - 🐛 **Bugs** — include Obsidian version, plugin version, provider + model, console errors, reproduction steps. Screenshots if relevant.
 - 💡 **Features** — describe the workflow you want, not just the implementation. Concrete examples beat abstract proposals.
-- 📚 **Docs** — typos, dead links, missing detail. PRs to docs will be considered even during the no-PR window — ask first.
+- 📚 **Docs** — typos, dead links, missing detail. The docs lane is open: issue first, then PR.
+
+## Commits & DCO
+
+- Conventional commits (`feat:`, `fix:`, `chore:`, `docs:`), subject under 72 chars.
+- **DCO sign-off on every commit**: `git commit -s` appends `Signed-off-by: Your Name <you@example.com>`, certifying under the [Developer Certificate of Origin](https://developercertificate.org/) v1.1 that you authored the change or have the right to submit it. PRs missing a sign-off will be asked to amend.
+- No attribution trailers beyond the sign-off (no `Co-Authored-By`, `Generated-by`, etc.) — matches the PR checklist.
 
 ## License
 
