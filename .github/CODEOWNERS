@@ -1,0 +1,59 @@
+# Curtis contribution pipeline — ownership mirrors the core/extension map
+# in ARCHITECTURE.md. Core paths are maintainer-owned while the line
+# stabilizes; open lanes (docs/, assets/) are intentionally unowned in v1
+# and route through PR triage labels instead.
+#
+# Deliberately NOT owned: package.json / package-lock.json / .github/ —
+# dependabot's auto-merge lane owns routine bumps and workflow-action
+# pins there. If code-owner review enforcement is ever switched on,
+# revisit first: GITHUB_TOKEN approvals don't satisfy required reviews,
+# so owning those paths would stall the auto-merge lane.
+
+# Core engine
+/src/core/             @JordanNewell
+/src/api/              @JordanNewell
+/src/adapters/         @JordanNewell
+/src/mcp/              @JordanNewell
+/src/rag/              @JordanNewell
+/src/gcp/              @JordanNewell
+/src/webhook/          @JordanNewell
+/src/backup/           @JordanNewell
+/src/import/           @JordanNewell
+/src/integrations/     @JordanNewell
+/src/chat/             @JordanNewell
+/src/commands/         @JordanNewell
+/src/autocomplete/     @JordanNewell
+/src/terminal/         @JordanNewell
+/src/ui/               @JordanNewell
+/src/vault/            @JordanNewell
+/src/utils/            @JordanNewell
+/src/shims/            @JordanNewell
+/src/test/             @JordanNewell
+/src/main.ts           @JordanNewell
+/src/settings.ts       @JordanNewell
+/src/icons.ts          @JordanNewell
+
+# Styling — the theme lane is open but always co-reviewed
+/src/styles.css        @JordanNewell
+
+# Release + build contract
+/manifest.json         @JordanNewell
+/versions.json         @JordanNewell
+/esbuild.config.mjs    @JordanNewell
+/tsconfig.json         @JordanNewell
+/eslint.config.mjs     @JordanNewell
+/vitest.config.ts      @JordanNewell
+/scripts/              @JordanNewell
+
+# Policy + release docs at the root
+/CONTRIBUTING.md       @JordanNewell
+/ARCHITECTURE.md       @JordanNewell
+/AGENTS.md             @JordanNewell
+/README.md             @JordanNewell
+/CHANGELOG.md          @JordanNewell
+/DESIGN.md             @JordanNewell
+/PERMISSIONS.md        @JordanNewell
+/SECURITY.md           @JordanNewell
+/CODE_OF_CONDUCT.md    @JordanNewell
+/TRADEMARKS.md         @JordanNewell
+/LICENSE               @JordanNewell

@@ -21,7 +21,7 @@ Link the issue this closes (e.g. `Closes #123`), or describe the problem.
 - [ ] `npm run build` succeeds (produces `main.js` + `manifest.json`)
 - [ ] Tests added/updated where applicable
 - [ ] README updated if user-facing behavior changed
-- [ ] Commits signed
+- [ ] Every commit is signed-off (DCO: `git commit -s`)
 - [ ] **No AI-attribution trailers** (`Co-Authored-By: Claude`, `Generated-by`, etc.)
 
 ## Test plan

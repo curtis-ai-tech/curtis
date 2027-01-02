@@ -1,0 +1,27 @@
+# PR lane triage — mirrors the lane map in CONTRIBUTING.md / ARCHITECTURE.md.
+#   community    — the PR touches open-lane paths (docs, assets, theme CSS)
+#   needs-review — the PR touches maintainer-owned (core) paths
+# A PR carrying both is the co-review lane (e.g. a theme touching
+# src/styles.css). Labels are the queue the maintainer works in SLA order.
+community:
+  changed-files:
+    - any-glob-to-any-file:
+        - docs/**
+        - assets/**
+        - src/styles.css
+
+needs-review:
+  changed-files:
+    - any-glob-to-any-file:
+        - src/**
+        - scripts/**
+        - manifest.json
+        - versions.json
+        - package.json
+        - package-lock.json
+        - tsconfig.json
+        - esbuild.config.mjs
+        - eslint.config.mjs
+        - vitest.config.ts
+        - .github/**
+        - "*.md"

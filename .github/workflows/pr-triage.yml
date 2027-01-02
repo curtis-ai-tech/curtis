@@ -1,0 +1,24 @@
+name: PR lane triage
+
+# Lane-based PR labeling for the contribution pipeline. Mirrors the lane
+# map in CONTRIBUTING.md and ARCHITECTURE.md: `community` for open-lane
+# paths, `needs-review` when maintainer-owned (core) paths are touched.
+# Labeling only — it never blocks or gates; the required checks (lint,
+# test matrix, smokes, CodeQL) stay the only hard gates.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/labeler@v5
+        with:
+          configuration-path: .github/labeler.yml
+          sync-labels: true
